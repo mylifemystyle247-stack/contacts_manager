@@ -40,6 +40,7 @@ dependencies:
   dio: ^5.11.1
   connectivity_plus: ^7.3.2
   uuid: ^4.7.0
+  path: ^1.9.1
 
 dev_dependencies:
   flutter_test:
