@@ -1,16 +1,48 @@
-# contacts_manager
+﻿# Contacts Manager (Offline-First Flutter)
 
-A new Flutter project.
+Offline-first Contacts Manager built with Flutter 3.38.5, Riverpod 3.x (`NotifierProvider`), `go_router`, `sqflite`, `dio`, and `connectivity_plus` for the Meru Technosoft take-home assignment.
 
-## Getting Started
+## Architecture & Trade-offs
+- **Local source of truth (`sqflite`):** Two tables (`contacts` and `sync_queue`) with indexes for `remote_id`, active-contact search, and retry scheduling.
+- **No code generation:** Models, mappers (`toMap`, `fromMap`, `fromDummyJson`), and providers are handwritten so every line is transparent and easy to walk through in an interview.
+- **Optimistic CRUD + retry backoff:** Creates, updates, and soft deletes write to `contacts` and enqueue an operation inside a single SQLite transaction. Failed replays apply capped exponential backoff (`next_retry_at`) and mark the contact `failed` without dropping local edits.
+- **Remote API:** Uses `https://dummyjson.com/users` via `ContactsApi` (`dio`) with explicit timeouts.
 
-This project is a starting point for a Flutter application.
+## Project Structure
+- `lib/models/contact.dart` — Domain model and SQLite/DummyJSON mappers.
+- `lib/data/app_db.dart` — SQLite database initialization and schema.
+- `lib/data/contacts_api.dart` — `dio` client for remote reads and mutations.
+- `lib/data/contacts_repository.dart` — Repository contract and `OfflineContactsRepository`.
+- `lib/state/contacts_providers.dart` — Riverpod 3.x providers, connectivity stream, search query, and paginated list notifier.
+- `lib/ui/app_router.dart` & `lib/ui/screens.dart` — List (search, pagination, sync banner, status badges), detail, and create/edit screens.
 
-A few resources to get you started if this is your first Flutter project:
+## Verification
+```bash
+flutter analyze
+flutter test
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+@'
+# Contacts Manager (Offline-First Flutter)
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Offline-first Contacts Manager built with Flutter 3.38.5, Riverpod 3.x (`NotifierProvider`), `go_router`, `sqflite`, `dio`, and `connectivity_plus` for the Meru Technosoft take-home assignment.
+
+## Architecture & Trade-offs
+- **Local source of truth (`sqflite`):** Two tables (`contacts` and `sync_queue`) with indexes for `remote_id`, active-contact search, and retry scheduling.
+- **No code generation:** Models, mappers (`toMap`, `fromMap`, `fromDummyJson`), and providers are handwritten so every line is transparent and easy to walk through in an interview.
+- **Optimistic CRUD + retry backoff:** Creates, updates, and soft deletes write to `contacts` and enqueue an operation inside a single SQLite transaction. Failed replays apply capped exponential backoff (`next_retry_at`) and mark the contact `failed` without dropping local edits.
+- **Remote API:** Uses `[https://dummyjson.com/users](https://dummyjson.com/users)` via `ContactsApi` (`dio`) with explicit timeouts.
+
+## Project Structure
+- `lib/models/contact.dart` — Domain model and SQLite/DummyJSON mappers.
+- `lib/data/app_db.dart` — SQLite database initialization and schema.
+- `lib/data/contacts_api.dart` — `dio` client for remote reads and mutations.
+- `lib/data/contacts_repository.dart` — Repository contract and `OfflineContactsRepository`.
+- `lib/state/contacts_providers.dart` — Riverpod 3.x providers, connectivity stream, search query, and paginated list notifier.
+- `lib/ui/app_router.dart` & `lib/ui/screens.dart` — List (search, pagination, sync banner, status badges), detail, and create/edit screens.
+
+## Verification
+```bash
+flutter analyze
+flutter test
+
+
