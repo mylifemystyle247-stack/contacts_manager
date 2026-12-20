@@ -1,30 +1,27 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
-
-import 'package:contacts_manager/main.dart';
+﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:contacts_manager/models/contact.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  test('Contact toMap/fromMap round-trip preserves sync fields', () {
+    final original = Contact(
+      id: 'c-1',
+      remoteId: 42,
+      firstName: 'Ganesh',
+      lastName: 'Patil',
+      email: 'ganesh@example.com',
+      phone: '+91-9876543210',
+      avatarUrl: '',
+      syncStatus: 'pending',
+      isDeleted: true,
+      updatedAt: 1734700000000,
+    );
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
-
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    final restored = Contact.fromMap(original.toMap());
+    expect(restored.id, original.id);
+    expect(restored.remoteId, original.remoteId);
+    expect(restored.fullName, 'Ganesh Patil');
+    expect(restored.syncStatus, 'pending');
+    expect(restored.isDeleted, isTrue);
+    expect(restored.updatedAt, 1734700000000);
   });
 }
