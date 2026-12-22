@@ -255,6 +255,26 @@ class ContactDetailScreen extends ConsumerWidget {
               IconButton(
                 icon: const Icon(Icons.delete),
                 onPressed: () async {
+                  final confirmed = await showDialog<bool>(
+                    context: context,
+                    builder: (dialogContext) => AlertDialog(
+                      title: const Text('Delete contact?'),
+                      content: Text(
+                        'Delete \? This change will sync when online.',
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.of(dialogContext).pop(false),
+                          child: const Text('Cancel'),
+                        ),
+                        FilledButton(
+                          onPressed: () => Navigator.of(dialogContext).pop(true),
+                          child: const Text('Delete'),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (confirmed != true) return;
                   await ref
                       .read(contactsListProvider.notifier)
                       .deleteContact(contact.id);
@@ -378,12 +398,25 @@ class _ContactEditorScreenState extends ConsumerState<ContactEditorScreen> {
               controller: _emailController,
               decoration: const InputDecoration(labelText: 'Email'),
               keyboardType: TextInputType.emailAddress,
+              validator: (v) {
+                final value = (v ?? '').trim();
+                if (value.isEmpty) return null;
+                final valid = RegExp(r'^[^@\\s]+@[^@\\s]+\\.[^@\\s]+\$').hasMatch(value);
+                return valid ? null : 'Enter a valid email address';
+              },
             ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _phoneController,
               decoration: const InputDecoration(labelText: 'Phone'),
               keyboardType: TextInputType.phone,
+              validator: (v) {
+                final value = (v ?? '').trim();
+                if (value.isEmpty) return null;
+                final digitsOnly = value.replaceAll(RegExp(r'[\\s\\-\\+\\(\\)]'), '');
+                final valid = RegExp(r'^\\d{7,15}\$').hasMatch(digitsOnly);
+                return valid ? null : 'Enter a valid phone number';
+              },
             ),
             const SizedBox(height: 24),
             FilledButton(
