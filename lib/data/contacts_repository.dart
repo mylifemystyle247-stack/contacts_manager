@@ -238,6 +238,7 @@ class OfflineContactsRepository implements ContactsRepository {
   @override
   Future<int> flushSyncQueue() async {
     final db = await _db.database;
+    await db.update('sync_queue', {'next_retry_at': 0});
     final now = DateTime.now().millisecondsSinceEpoch;
     final jobs = await db.query(
       'sync_queue',
@@ -346,3 +347,4 @@ class OfflineContactsRepository implements ContactsRepository {
     });
   }
 }
+
