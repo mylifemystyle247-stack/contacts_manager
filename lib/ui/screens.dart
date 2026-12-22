@@ -429,3 +429,4 @@ class _ContactEditorScreenState extends ConsumerState<ContactEditorScreen> {
     );
   }
 }
+
