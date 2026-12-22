@@ -28,6 +28,12 @@ class _ContactsListScreenState extends ConsumerState<ContactsListScreen> {
     }
   }
 
+  Future<void> _refreshPageOne() async {
+    final notifier = ref.read(contactsListProvider.notifier);
+    await notifier.syncNow(pullRemote: true);
+    await notifier.loadInitial(query: _searchController.text);
+  }
+
   @override
   void dispose() {
     _scrollController.dispose();
@@ -48,8 +54,7 @@ class _ContactsListScreenState extends ConsumerState<ContactsListScreen> {
           IconButton(
             tooltip: 'Sync now',
             icon: const Icon(Icons.sync),
-            onPressed: () =>
-                ref.read(contactsListProvider.notifier).syncNow(pullRemote: true),
+            onPressed: _refreshPageOne,
           ),
         ],
       ),
@@ -106,53 +111,82 @@ class _ContactsListScreenState extends ConsumerState<ContactsListScreen> {
           ),
           Expanded(
             child: RefreshIndicator(
-              onRefresh: () =>
-                  ref.read(contactsListProvider.notifier).syncNow(pullRemote: true),
+              onRefresh: _refreshPageOne,
               child: listState.isLoading
                   ? const Center(child: CircularProgressIndicator())
-                  : listState.items.isEmpty
+                  : listState.error != null && listState.items.isEmpty
                       ? ListView(
-                          children: const [
-                            SizedBox(height: 120),
+                          children: [
+                            const SizedBox(height: 100),
                             Center(
-                              child: Text('No contacts yet. Pull to sync or tap +.'),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.error_outline, size: 40),
+                                  const SizedBox(height: 8),
+                                  Text('${listState.error}'),
+                                  const SizedBox(height: 12),
+                                  FilledButton(
+                                    onPressed: _refreshPageOne,
+                                    child: const Text('Retry'),
+                                  ),
+                                ],
+                              ),
                             ),
                           ],
                         )
-                      : ListView.builder(
-                          controller: _scrollController,
-                          itemCount: listState.items.length +
-                              (listState.isLoadingMore ? 1 : 0),
-                          itemBuilder: (context, index) {
-                            if (index >= listState.items.length) {
-                              return const Padding(
-                                padding: EdgeInsets.all(16),
-                                child: Center(child: CircularProgressIndicator()),
-                              );
-                            }
-                            final contact = listState.items[index];
-                            return ListTile(
-                              leading: CircleAvatar(
-                                child: Text(
-                                  contact.firstName.isNotEmpty
-                                      ? contact.firstName[0].toUpperCase()
-                                      : '?',
+                      : listState.items.isEmpty
+                          ? ListView(
+                              children: const [
+                                SizedBox(height: 120),
+                                Center(
+                                  child: Text(
+                                      'No contacts yet. Pull to sync or tap +.'),
                                 ),
-                              ),
-                              title: Text(contact.fullName.isEmpty
-                                  ? 'Unnamed Contact'
-                                  : contact.fullName),
-                              subtitle: Text(
-                                contact.email.isNotEmpty
-                                    ? contact.email
-                                    : contact.phone,
-                              ),
-                              trailing: _SyncBadge(status: contact.syncStatus),
-                              onTap: () =>
-                                  context.push('/contact/${contact.id}'),
-                            );
-                          },
-                        ),
+                              ],
+                            )
+                          : ListView.builder(
+                              controller: _scrollController,
+                              itemCount: listState.items.length +
+                                  (listState.isLoadingMore ? 1 : 0),
+                              itemBuilder: (context, index) {
+                                if (index >= listState.items.length) {
+                                  return const Padding(
+                                    padding: EdgeInsets.all(16),
+                                    child: Center(
+                                        child: CircularProgressIndicator()),
+                                  );
+                                }
+                                final contact = listState.items[index];
+                                final email = contact.email.trim();
+                                final phone = contact.phone.trim();
+                                final subtitleParts = [
+                                  if (email.isNotEmpty) email,
+                                  if (phone.isNotEmpty) phone,
+                                ];
+                                final subtitleText = subtitleParts.isEmpty
+                                    ? 'No email or phone'
+                                    : subtitleParts.join(' • ');
+
+                                return ListTile(
+                                  leading: CircleAvatar(
+                                    child: Text(
+                                      contact.firstName.isNotEmpty
+                                          ? contact.firstName[0].toUpperCase()
+                                          : '?',
+                                    ),
+                                  ),
+                                  title: Text(contact.fullName.isEmpty
+                                      ? 'Unnamed Contact'
+                                      : contact.fullName),
+                                  subtitle: Text(subtitleText),
+                                  trailing:
+                                      _SyncBadge(status: contact.syncStatus),
+                                  onTap: () =>
+                                      context.push('/contact/${contact.id}'),
+                                );
+                              },
+                            ),
             ),
           ),
         ],
@@ -228,12 +262,14 @@ class ContactDetailScreen extends ConsumerWidget {
               ListTile(
                 leading: const Icon(Icons.email),
                 title: const Text('Email'),
-                subtitle: Text(contact.email),
+                subtitle: Text(
+                    contact.email.trim().isEmpty ? '—' : contact.email.trim()),
               ),
               ListTile(
                 leading: const Icon(Icons.phone),
                 title: const Text('Phone'),
-                subtitle: Text(contact.phone),
+                subtitle: Text(
+                    contact.phone.trim().isEmpty ? '—' : contact.phone.trim()),
               ),
               ListTile(
                 leading: const Icon(Icons.cloud_sync),
@@ -267,7 +303,8 @@ class _ContactEditorScreenState extends ConsumerState<ContactEditorScreen> {
   @override
   void initState() {
     super.initState();
-    _firstController = TextEditingController(text: widget.existing?.firstName ?? '');
+    _firstController =
+        TextEditingController(text: widget.existing?.firstName ?? '');
     _lastController = TextEditingController(text: widget.existing?.lastName ?? '');
     _emailController = TextEditingController(text: widget.existing?.email ?? '');
     _phoneController = TextEditingController(text: widget.existing?.phone ?? '');
@@ -352,4 +389,3 @@ class _ContactEditorScreenState extends ConsumerState<ContactEditorScreen> {
     );
   }
 }
-

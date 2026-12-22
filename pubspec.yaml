@@ -41,6 +41,7 @@ dependencies:
   connectivity_plus: ^7.3.2
   uuid: ^4.7.0
   path: ^1.9.1
+  sqflite_common_ffi: ^2.4.0+3
 
 dev_dependencies:
   flutter_test:
