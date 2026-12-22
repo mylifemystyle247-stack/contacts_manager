@@ -155,9 +155,11 @@ void main() {
     );
 
     await tester.enterText(find.byType(TextField), 'Ganesh');
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
 
     expect(find.text('Ganesh Patil'), findsOneWidget);
     expect(find.text('Riya Sharma'), findsNothing);
   });
 }
+
