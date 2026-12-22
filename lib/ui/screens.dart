@@ -260,7 +260,7 @@ class ContactDetailScreen extends ConsumerWidget {
                     builder: (dialogContext) => AlertDialog(
                       title: const Text('Delete contact?'),
                       content: Text(
-                        'Delete \? This change will sync when online.',
+                        'Delete ${contact.fullName}? This change will sync when online.',
                       ),
                       actions: [
                         TextButton(
