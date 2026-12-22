@@ -74,6 +74,7 @@ class ContactsListState {
 
 class ContactsNotifier extends Notifier<ContactsListState> {
   static const _pageSize = 20;
+  int _searchSeq = 0;
 
   ContactsRepository get _repo => ref.read(contactsRepositoryProvider);
 
@@ -84,11 +85,13 @@ class ContactsNotifier extends Notifier<ContactsListState> {
   }
 
   Future<void> loadInitial({String? query}) async {
+    final seq = ++_searchSeq;
     final q = query ?? ref.read(searchQueryProvider);
     state = state.copyWith(isLoading: true, error: null);
     try {
       final rows =
           await _repo.getContacts(limit: _pageSize, offset: 0, query: q);
+      if (seq != _searchSeq) return;
       state = ContactsListState(
         items: rows,
         isLoading: false,
@@ -97,6 +100,7 @@ class ContactsNotifier extends Notifier<ContactsListState> {
       );
       ref.invalidate(pendingQueueCountProvider);
     } catch (e) {
+      if (seq != _searchSeq) return;
       state = state.copyWith(isLoading: false, error: e.toString());
     }
   }
@@ -174,3 +178,4 @@ class ContactsNotifier extends Notifier<ContactsListState> {
 
 final contactsListProvider =
     NotifierProvider<ContactsNotifier, ContactsListState>(ContactsNotifier.new);
+

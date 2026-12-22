@@ -1,4 +1,5 @@
-﻿import 'package:flutter/material.dart';
+﻿import 'dart:async';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../models/contact.dart';
@@ -14,6 +15,7 @@ class ContactsListScreen extends ConsumerStatefulWidget {
 class _ContactsListScreenState extends ConsumerState<ContactsListScreen> {
   final _scrollController = ScrollController();
   final _searchController = TextEditingController();
+  Timer? _searchDebounce;
 
   @override
   void initState() {
@@ -37,6 +39,7 @@ class _ContactsListScreenState extends ConsumerState<ContactsListScreen> {
   @override
   void dispose() {
     _scrollController.dispose();
+    _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -103,9 +106,13 @@ class _ContactsListScreenState extends ConsumerState<ContactsListScreen> {
                 border: const OutlineInputBorder(),
               ),
               onChanged: (value) {
-                ref.read(searchQueryProvider.notifier).setQuery(value);
-                ref.read(contactsListProvider.notifier).loadInitial(query: value);
+                _searchDebounce?.cancel();
                 setState(() {});
+                _searchDebounce = Timer(const Duration(milliseconds: 350), () {
+                  if (!mounted) return;
+                  ref.read(searchQueryProvider.notifier).setQuery(value);
+                  ref.read(contactsListProvider.notifier).loadInitial(query: value);
+                });
               },
             ),
           ),
