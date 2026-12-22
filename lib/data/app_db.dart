@@ -3,7 +3,7 @@ import 'package:sqflite/sqflite.dart';
 
 class AppDatabase {
   static const _dbName = 'contacts_manager.db';
-  static const _dbVersion = 1;
+  static const _dbVersion = 2;
 
   Database? _db;
 
@@ -15,6 +15,7 @@ class AppDatabase {
       path,
       version: _dbVersion,
       onCreate: _onCreate,
+      onUpgrade: _onUpgrade,
     );
     return _db!;
   }
@@ -56,6 +57,23 @@ class AppDatabase {
 
     await db.execute('''
       CREATE INDEX idx_sync_queue_retry ON sync_queue(next_retry_at)
+    ''');
+
+    await _createTombstonesTable(db);
+  }
+
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      await _createTombstonesTable(db);
+    }
+  }
+
+  Future<void> _createTombstonesTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS deleted_remote_ids (
+        remote_id INTEGER PRIMARY KEY,
+        deleted_at INTEGER NOT NULL
+      )
     ''');
   }
 }

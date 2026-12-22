@@ -150,7 +150,8 @@ class OfflineContactsRepository implements ContactsRepository {
   @override
   Future<void> deleteContact(String id) async {
     final db = await _db.database;
-    final rows = await db.query('contacts', where: 'id = ?', whereArgs: [id], limit: 1);
+    final rows =
+        await db.query('contacts', where: 'id = ?', whereArgs: [id], limit: 1);
     if (rows.isEmpty) return;
     final current = Contact.fromMap(rows.first);
     final deleted = current.copyWith(
@@ -160,6 +161,16 @@ class OfflineContactsRepository implements ContactsRepository {
     );
 
     await db.transaction((txn) async {
+      if (current.remoteId != null) {
+        await txn.insert(
+          'deleted_remote_ids',
+          {
+            'remote_id': current.remoteId,
+            'deleted_at': DateTime.now().millisecondsSinceEpoch,
+          },
+          conflictAlgorithm: ConflictAlgorithm.ignore,
+        );
+      }
       await txn.update(
         'contacts',
         deleted.toMap(),
@@ -189,6 +200,15 @@ class OfflineContactsRepository implements ContactsRepository {
     await db.transaction((txn) async {
       for (final remote in remoteItems) {
         if (remote.remoteId == null) continue;
+
+        final tombstoned = await txn.query(
+          'deleted_remote_ids',
+          where: 'remote_id = ?',
+          whereArgs: [remote.remoteId],
+          limit: 1,
+        );
+        if (tombstoned.isNotEmpty) continue;
+
         final existing = await txn.query(
           'contacts',
           where: 'remote_id = ?',
@@ -236,7 +256,12 @@ class OfflineContactsRepository implements ContactsRepository {
 
       try {
         final payload = jsonDecode(payloadJson) as Map<String, dynamic>;
-        final rows = await db.query('contacts', where: 'id = ?', whereArgs: [contactId], limit: 1);
+        final rows = await db.query(
+          'contacts',
+          where: 'id = ?',
+          whereArgs: [contactId],
+          limit: 1,
+        );
         final contact = rows.isNotEmpty ? Contact.fromMap(rows.first) : null;
 
         if (operation == 'create' && contact != null) {
@@ -262,6 +287,14 @@ class OfflineContactsRepository implements ContactsRepository {
           final remoteId = (payload['remote_id'] as int?) ?? contact?.remoteId;
           if (remoteId != null) {
             await _api.deleteContact(remoteId);
+            await db.insert(
+              'deleted_remote_ids',
+              {
+                'remote_id': remoteId,
+                'deleted_at': DateTime.now().millisecondsSinceEpoch,
+              },
+              conflictAlgorithm: ConflictAlgorithm.ignore,
+            );
           }
           await db.delete('contacts', where: 'id = ?', whereArgs: [contactId]);
         }
@@ -271,7 +304,8 @@ class OfflineContactsRepository implements ContactsRepository {
       } catch (e) {
         final nextRetry = retryCount + 1;
         final delaySeconds = (1 << nextRetry.clamp(1, 5)) * 2;
-        final nextTime = DateTime.now().millisecondsSinceEpoch + (delaySeconds * 1000);
+        final nextTime =
+            DateTime.now().millisecondsSinceEpoch + (delaySeconds * 1000);
 
         await db.update(
           'sync_queue',
